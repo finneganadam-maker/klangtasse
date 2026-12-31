@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="docs/banner.png" alt="Klangtasse. Songs, freshly brewed." width="100%">
+  <img src="docs/cover.png" alt="Klangtasse. Music Downloader for Pure Vibes" width="100%">
 </p>
 
 <h1 align="center">Klangtasse</h1>
 
 <p align="center">
-  <b>Songs, freshly brewed.</b><br>
+  <b>Music Downloader for Pure Vibes</b><br>
   A hand-drawn desktop app that brings music from a link straight into Ableton Live.<br>
   For Mac and Windows.
 </p>
