@@ -153,11 +153,13 @@ fieldset input { position: absolute; opacity: 0; pointer-events: none; }
 /* Zuletzt */
 #zuletzt header p, .tip, .empty { font-size: 17px; line-height: 26px; }
 #zuletzt header p { color: var(--text-hell); }
-#recent li { display: flex; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--sand); cursor: grab; }
+#recent li { display: flex; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--sand); }
+#recent [draggable=true] { cursor: grab; }
+#recent button:disabled { visibility: hidden; }
 #recent .title { flex: 1; padding-right: 24px; }
 .format { width: 64px; font-weight: 600; }
 .size { width: 84px; color: var(--text-hell); }
-#recent:empty, #recent:empty ~ .tip, #recent:not(:empty) ~ .empty { display: none; }
+#recent:empty, #recent:not(:has([draggable=true])) ~ .tip, #recent:not(:empty) ~ .empty { display: none; }
 
 /* Hilfe */
 ol { display: flex; flex-direction: column; gap: 24px; counter-reset: step; }

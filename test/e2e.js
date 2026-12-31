@@ -78,6 +78,7 @@ async function main() {
   const folder = () => ui(`document.querySelector('#folder').title`);
   const click = (selector) => ui(`document.querySelector(${JSON.stringify(selector)}).click()`);
   const box = (selector) => ui(`{ const b = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); [b.x, b.y, b.width, b.height].map(Math.round) }`);
+  const rows = () => ui(`[...document.querySelectorAll('#recent li')].map((li) => li.querySelector('.size').textContent)`);
   const submit = (link, format) => ui(`document.querySelector('#url').value = ${JSON.stringify(link)}; document.querySelector('input[value=${format}]').click(); document.querySelector('.primary').click()`);
 
   assert.equal(await folder(), path.join(os.homedir(), 'Music', 'Papa Fini'));
@@ -137,18 +138,29 @@ async function main() {
   await submit(FILM, 'mp4');
   await until('progress', async () => /\d % geladen/.test((await jobs())[0].status));
   await shot('5-laedt');
+  await click('[data-page=zuletzt]');
+  assert.match((await rows()).join(), /^\d+ %$/);
+  assert.equal(await ui(`document.querySelector('.empty').checkVisibility() || document.querySelector('.tip').checkVisibility() || document.querySelector('#recent li').draggable`), false);
+  await shot('5-zuletzt-laedt');
+  pass('"Zuletzt" shows a running download');
+  await click('[data-page=laden]');
   await click('#jobs button');
   await until('cancelled', async () => (await jobs())[0].status === 'Abgebrochen', 5);
+  assert.deepEqual(await rows(), []);
   await until('temp folder empty', () => fs.readdirSync(path.join(profile, 'temp')).length === 0, 10);
   assert.deepEqual(fs.readdirSync(target), []);
   pass('cancel stops the download and leaves nothing behind');
 
   for (const format of Object.keys(CODECS)) await submit(FILM, format);
   await submit('https://www.youtube.com/watch?v=aaaaaaaaaaa', 'mp3');
+  // Stays on this page: songs have to appear and finish here live.
+  await click('[data-page=zuletzt]');
   await until('all jobs ended', async () => (await jobs()).every((job) => /^(Fertig|Abgebrochen|Dieses Video)/.test(job.status)), 90);
   const list = await jobs();
   assert.equal(list[0].status, 'Dieses Video gibt es nicht mehr oder es ist privat.');
   assert.equal(list[0].button, 'Nochmal versuchen');
+  await shot('7-zuletzt');
+  await click('[data-page=laden]');
   await shot('6-fertig');
   pass('unavailable video shows an error in German');
 
@@ -171,7 +183,6 @@ async function main() {
   const recent = await ui(`[...document.querySelectorAll('#recent li')].map((li) => [...li.children].map((cell) => cell.textContent))`);
   assert.deepEqual(recent.map((row) => row[1]).sort(), ['M4A', 'MP3', 'MP4', 'WAV']);
   for (const [title, , size] of recent) assert.ok(/Caminandes/.test(title) && /^[1-9]\d* MB$/.test(size), `${title}: ${size}`);
-  await shot('7-zuletzt');
   await ui(`document.querySelector('#recent li').dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true }))`);
   const dragged = await until('drag started', () => native('globalThis.dragged'), 5);
   assert.ok(fs.existsSync(dragged.file));
