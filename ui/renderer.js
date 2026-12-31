@@ -1,35 +1,64 @@
 const $ = (selector) => document.querySelector(selector);
+const clone = (template) => $(template).content.firstElementChild.cloneNode(true);
 const jobs = new Map();
 
-function addJob(id, text, format) {
-  const item = $('#job').content.firstElementChild.cloneNode(true);
+function createJob(id, text, format) {
+  const item = clone('#job');
   const job = {
     item,
-    format: format.toUpperCase(),
+    text,
+    format,
     title: item.querySelector('.title'),
     status: item.querySelector('.status'),
-    progress: item.querySelector('progress'),
+    wave: item.querySelector('.wave'),
     button: item.querySelector('button'),
   };
   job.title.textContent = text;
   job.status.textContent = 'Wird vorbereitet';
-  job.button.textContent = 'Abbrechen';
+  job.wave.classList.add('busy');
   job.button.onclick = () => {
-    songlader.cancel(id);
+    papafini.cancel(id);
     jobs.delete(id);
     finish(job, 'Abgebrochen');
-    job.button.remove();
+    offerRetry(job);
   };
   jobs.set(id, job);
-  $('#jobs').prepend(item);
+  return job;
+}
+
+function setProgress(job, percent) {
+  job.wave.style.setProperty('--percent', `${percent}%`);
+  job.wave.setAttribute('aria-valuenow', Math.round(percent));
 }
 
 function finish(job, text) {
-  job.progress.remove();
+  job.wave.remove();
   job.status.textContent = text;
 }
 
-songlader.onEvent((event) => {
+function offerRetry(job) {
+  job.button.textContent = 'Nochmal versuchen';
+  job.button.onclick = () => {
+    job.item.remove();
+    // Keeps the keyboard focus in the list.
+    start(job.text, job.format).then(() => $('#jobs button').focus());
+  };
+}
+
+function addRecent(job, { file, size }) {
+  const row = clone('#recent-row');
+  row.querySelector('.title').textContent = job.title.textContent;
+  row.querySelector('.format').textContent = job.format.toUpperCase();
+  row.querySelector('.size').textContent = `${Math.max(1, Math.round(size / 1e6))} MB`;
+  row.querySelector('button').onclick = () => papafini.showFile(file);
+  row.ondragstart = (event) => {
+    event.preventDefault();
+    papafini.dragFile(file);
+  };
+  $('#recent').prepend(row);
+}
+
+papafini.onEvent((event) => {
   const job = jobs.get(event.id);
   if (!job) return;
   switch (event.type) {
@@ -37,47 +66,66 @@ songlader.onEvent((event) => {
       job.title.textContent = event.title;
       break;
     case 'progress':
-      job.progress.value = event.percent;
+      job.wave.classList.remove('busy');
+      setProgress(job, event.percent);
       job.status.textContent = `${Math.round(event.percent)} % geladen`;
       break;
     case 'convert':
-      job.progress.removeAttribute('value');
-      job.status.textContent = `Wird in ${job.format} umgewandelt`;
+      job.wave.classList.add('busy');
+      setProgress(job, 100);
+      job.status.textContent = `Wird in ${job.format.toUpperCase()} umgewandelt`;
       break;
     case 'done':
-      finish(job, `Fertig als ${job.format}`);
+      finish(job, `Fertig als ${job.format.toUpperCase()}`);
       job.button.textContent = 'Im Ordner zeigen';
-      job.button.onclick = () => songlader.showFile(event.file);
+      job.button.onclick = () => papafini.showFile(event.file);
+      addRecent(job, event);
       break;
     case 'failed':
-      finish(job, `Download fehlgeschlagen. ${event.message}`);
-      job.item.classList.add('failed');
-      job.button.remove();
+      finish(job, event.message);
+      job.status.classList.add('error');
+      job.status.title = event.detail ?? '';
+      offerRetry(job);
       break;
   }
 });
+
+async function start(text, format) {
+  const id = crypto.randomUUID();
+  const job = createJob(id, text, format);
+  const accepted = await papafini.start({ id, text, format });
+  if (accepted) $('#jobs').prepend(job.item);
+  else jobs.delete(id);
+  return accepted;
+}
 
 $('#form').addEventListener('submit', async (event) => {
   event.preventDefault();
-  const id = crypto.randomUUID();
-  const text = $('#url').value.trim();
-  const format = new FormData(event.target).get('format');
-  addJob(id, text, format);
-  const accepted = await songlader.start({ id, text, format });
+  const accepted = await start($('#url').value.trim(), new FormData(event.target).get('format'));
   $('#url-error').hidden = accepted;
-  if (accepted) {
-    $('#url').value = '';
-  } else {
-    jobs.get(id).item.remove();
-    jobs.delete(id);
-  }
+  if (accepted) $('#url').value = '';
   $('#url').focus();
 });
 
-$('#choose').addEventListener('click', async () => {
-  $('#folder').textContent = await songlader.chooseFolder();
+$('#paste').addEventListener('click', async () => {
+  $('#url').value = (await papafini.paste()).trim();
+  $('#url-error').hidden = true;
+  $('#url').focus();
 });
 
-songlader.getFolder().then((folder) => {
-  $('#folder').textContent = folder;
-});
+function showFolder({ path, label }) {
+  $('#folder').textContent = label;
+  $('#folder').title = path;
+}
+
+$('#choose').addEventListener('click', async () => showFolder(await papafini.chooseFolder()));
+papafini.getFolder().then(showFolder);
+
+for (const button of document.querySelectorAll('nav button')) {
+  button.addEventListener('click', () => {
+    $('nav [aria-current]').removeAttribute('aria-current');
+    button.setAttribute('aria-current', 'page');
+    for (const page of document.querySelectorAll('main > section')) page.hidden = page.id !== button.dataset.page;
+    $('main').scrollTop = 0;
+  });
+}

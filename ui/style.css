@@ -1,94 +1,176 @@
-:root {
-  color-scheme: dark;
-  --bg: #1f1f1f;
-  --field: #2b2b2b;
-  --line: #474747;
-  --text: #ededed;
-  --muted: #b0b0b0;
-  --accent: #ffb532;
-  --error: #ff8f80;
+@font-face {
+  font-family: Figtree;
+  src: url(fonts/figtree-latin-wght-normal.woff2);
+  font-weight: 300 900;
+}
+@font-face {
+  font-family: Figtree;
+  src: url(fonts/figtree-latin-ext-wght-normal.woff2);
+  font-weight: 300 900;
+  unicode-range: U+100-130, U+132-151, U+154-2C5, U+2C7-2D9, U+1E80-1EF3;
+}
+@font-face {
+  font-family: 'Papa Fini Hand';
+  src: url(fonts/papa-fini-hand.woff2);
 }
 
-* { box-sizing: border-box; }
+:root {
+  color-scheme: light;
+  --creme: #F8F3EA;
+  --sand: #E6D8C7;
+  --tinte: #0B1957;
+  --himmel: #9ECCFA;
+  --text-hell: #4B5680;
+  --fehler: #A3271F;
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden], .symbols { display: none !important; }
 
 body {
-  margin: 0;
-  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  height: 100vh;
+  background: var(--creme);
+  color: var(--tinte);
+  font: 16px/24px Figtree, system-ui, sans-serif;
+  user-select: none;
+}
+
+h1 { font: 56px/61px 'Papa Fini Hand', Figtree, sans-serif; }
+h2 { font-size: 18px; line-height: 26px; font-weight: 700; }
+ul, ol { list-style: none; padding: 0; }
+svg { fill: currentColor; }
+
+button { border: 0; background: none; color: inherit; font: inherit; font-weight: 600; }
+:focus-visible { outline: 2px solid var(--tinte); outline-offset: 2px; }
+.link { flex: none; padding: 0; border-radius: 4px; }
+.link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.error { color: var(--fehler); font-weight: 500; }
+
+/* Sidebar */
+aside { display: flex; flex-direction: column; gap: 32px; padding: 24px 16px; background: var(--sand); }
+.logo { width: 80px; height: 66px; }
+nav { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+nav button {
   display: flex;
   flex-direction: column;
-  background: var(--bg);
-  color: var(--text);
-  font: 15px/1.45 system-ui, "Segoe UI", sans-serif;
-}
-
-main { flex: 1; width: 100%; max-width: 720px; margin: 0 auto; padding: 28px; }
-form { display: grid; gap: 20px; }
-form > label, legend { font-weight: 600; }
-form > label { margin-bottom: -12px; }
-
-input[type=text] {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--field);
-  color: var(--text);
-  font: inherit;
-  font-size: 16px;
-}
-
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-#url-hint, #url-error { margin: -10px 0 0; }
-#url-hint { color: var(--muted); font-size: 14px; }
-#url-error { color: var(--error); }
-
-fieldset { border: 0; margin: 0; padding: 0; }
-legend { padding: 0; margin-bottom: 8px; }
-.formats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.formats label { position: relative; }
-.formats input { position: absolute; opacity: 0; }
-.formats span {
-  display: block;
-  height: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--field);
-  color: var(--muted);
-  font-size: 13px;
-}
-.formats b { display: block; color: var(--text); font-size: 16px; }
-.formats input:checked + span { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.formats input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.folder, .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.folder { color: var(--muted); }
-.folder output { color: var(--text); overflow-wrap: anywhere; }
-
-button {
-  flex: none;
-  padding: 7px 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  border-radius: 12px;
   font-size: 14px;
+  line-height: 20px;
 }
-button:hover { background: var(--field); }
-button.primary { padding: 12px; border: 0; background: var(--accent); color: #1f1f1f; font-size: 16px; font-weight: 600; }
-button.primary:hover { background: #ffc55c; }
+nav button:last-child { margin-top: auto; }
+nav svg { width: 45px; height: 32px; }
+nav button:hover { background: color-mix(in srgb, var(--creme) 60%, transparent); }
+nav [aria-current] { background: var(--tinte) !important; color: var(--creme); }
 
-#jobs { list-style: none; margin: 28px 0 0; padding: 0; }
-#jobs li { padding: 14px 0; border-top: 1px solid var(--line); }
-.title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.status { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
-.failed .status { color: var(--error); }
-progress { display: block; width: 100%; height: 6px; margin: 10px 0 6px; accent-color: var(--accent); }
+/* Pages */
+main { overflow-y: auto; }
+section { display: flex; flex-direction: column; gap: 32px; min-height: 100%; padding: 48px 64px; }
+header { display: flex; flex-direction: column; gap: 16px; }
 
-footer { padding: 14px 28px; color: var(--muted); font-size: 13px; text-align: center; }
+/* Laden: the cup welcomes until the first download starts */
+#laden { gap: 40px; }
+#laden header { display: none; align-items: center; gap: 32px; }
+#laden header img { width: 268px; height: min(222px, 30vh); }
+#laden:has(#jobs:empty) { justify-content: center; gap: 32px; padding-block: 32px; }
+#laden:has(#jobs:empty) header { display: flex; }
+#jobs:empty { display: none; }
 
-@media (max-width: 560px) {
-  .formats { grid-template-columns: repeat(2, 1fr); }
+form { display: flex; flex-direction: column; gap: 16px; }
+.field {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding-right: 6px;
+  border: 2px solid var(--tinte);
+  border-radius: 20px;
+  background: var(--sand);
+}
+.field:has(input:focus-visible) { outline: 2px solid var(--himmel); }
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 18px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+}
+.field input::placeholder { color: var(--text-hell); opacity: 1; }
+.field button { height: 40px; padding: 0 16px; border-radius: 12px; background: var(--creme); }
+
+.choice { display: flex; flex-wrap: wrap; gap: 16px; }
+fieldset { flex: 1 1 360px; display: flex; gap: 4px; height: 56px; padding: 4px; border: 0; border-radius: 20px; background: var(--sand); }
+fieldset label { flex: 1; display: grid; place-items: center; border-radius: 16px; font-size: 17px; font-weight: 700; }
+fieldset label:hover { background: color-mix(in srgb, var(--creme) 60%, transparent); }
+fieldset label:has(:checked) { background: var(--himmel); }
+fieldset label:has(:focus-visible) { outline: 2px solid var(--tinte); outline-offset: -2px; }
+fieldset input { position: absolute; opacity: 0; pointer-events: none; }
+.primary {
+  flex: 1 0 288px;
+  max-width: 288px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border-radius: 20px;
+  background: var(--tinte);
+  color: var(--creme);
+  font: 25px/32px 'Papa Fini Hand', Figtree, sans-serif;
+}
+.primary:hover { background: color-mix(in srgb, var(--tinte) 90%, white); }
+.primary svg { width: 45px; height: 32px; }
+.folder { display: flex; justify-content: center; gap: 5px; color: var(--text-hell); }
+.folder button { margin-left: 11px; color: var(--tinte); }
+
+/* Downloads */
+#jobs { display: flex; flex-direction: column; gap: 32px; }
+#jobs li { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 24px; }
+.title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; line-height: 26px; font-weight: 600; }
+.status { color: var(--text-hell); }
+.status.error { color: var(--fehler); }
+.text { display: grid; gap: 4px; min-width: 0; }
+/* While loading, the wave sits between title and status. */
+#jobs li:has(.wave) .text { display: contents; }
+#jobs li:has(.wave) .title { grid-area: 1 / 1; }
+#jobs li:has(.wave) button { grid-area: 1 / 2; }
+#jobs li:has(.wave) .status { grid-area: 3 / 1 / auto / span 2; }
+.wave { --percent: 0%; grid-area: 2 / 1 / auto / span 2; position: relative; margin-block: 16px; aspect-ratio: 661 / 48; color: var(--himmel); }
+.wave svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wave svg + svg { color: var(--tinte); clip-path: inset(0 calc(100% - var(--percent)) 0 0); }
+.wave.busy { animation: busy 1.6s ease-in-out infinite alternate; }
+@keyframes busy { to { opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .wave.busy { animation: none; } }
+
+/* Zuletzt */
+#zuletzt header p, .tip, .empty { font-size: 17px; line-height: 26px; }
+#zuletzt header p { color: var(--text-hell); }
+#recent li { display: flex; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--sand); cursor: grab; }
+#recent .title { flex: 1; padding-right: 24px; }
+.format { width: 64px; font-weight: 600; }
+.size { width: 84px; color: var(--text-hell); }
+#recent:empty, #recent:empty ~ .tip, #recent:not(:empty) ~ .empty { display: none; }
+
+/* Hilfe */
+ol { display: flex; flex-direction: column; gap: 24px; counter-reset: step; }
+ol li { display: grid; grid-template-columns: 32px 1fr; column-gap: 16px; row-gap: 4px; counter-increment: step; }
+ol li::before { content: counter(step); grid-row: span 2; align-self: center; font: 46px/40px 'Papa Fini Hand', Figtree, sans-serif; }
+ol p { color: var(--text-hell); }
+.trouble { display: grid; gap: 12px; }
+.legal { padding-top: 12px; color: var(--text-hell); font-size: 15px; line-height: 22px; }
+
+/* Small windows */
+#laden h1 { text-align: center; text-wrap: balance; }
+@media (max-width: 904px) {
+  h1 { font-size: 44px; line-height: 48px; }
+  section { padding-inline: 32px; }
+  .primary { max-width: none; }
 }

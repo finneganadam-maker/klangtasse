@@ -1,18 +1,19 @@
 // Clicks through the packaged app like a user and downloads from real YouTube
 // (a Creative Commons film). Needs `npm run build:mac` first and a network.
-// Only the two system windows (folder dialog, Finder) are replaced by stubs.
+// Folder dialog, Finder, clipboard and the system's drag are replaced by stubs.
+// SCREENSHOTS=<folder> also saves a picture of every page.
 const assert = require('node:assert/strict');
 const { spawn, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const appRoot = path.join(__dirname, '..', 'dist', 'mac-arm64', 'Songlader.app', 'Contents');
+const appRoot = path.join(__dirname, '..', 'dist', 'mac-arm64', 'Papa Fini.app', 'Contents');
 const FILM = 'https://www.youtube.com/watch?v=SkVqJ1SGeL0';
 const FILM_SECONDS = 150;
 const CODECS = { wav: 'pcm_s16le', mp3: 'mp3', m4a: 'aac', mp4: 'aac,h264' };
 
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'songlader-e2e-'));
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'papa-fini-e2e-'));
 const profile = path.join(root, 'profile');
 const target = path.join(root, 'Müsik für Ableton');
 const started = Date.now();
@@ -43,18 +44,20 @@ async function connect(port, type) {
     pending.get(message.id)?.(message.result);
   };
   let id = 0;
-  return async (expression) => {
-    const result = await new Promise((resolve) => {
-      pending.set(++id, resolve);
-      socket.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true, includeCommandLineAPI: true } }));
-    });
+  const send = (method, params) => new Promise((resolve) => {
+    pending.set(++id, resolve);
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+  const evaluate = async (expression) => {
+    const result = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, includeCommandLineAPI: true });
     if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
     return result.result.value;
   };
+  return Object.assign(evaluate, { send });
 }
 
 async function launch() {
-  app = spawn(path.join(appRoot, 'MacOS', 'Songlader'), ['--remote-debugging-port=9333', '--inspect=9334', `--user-data-dir=${profile}`], { stdio: 'ignore' });
+  app = spawn(path.join(appRoot, 'MacOS', 'Papa Fini'), ['--remote-debugging-port=9333', '--inspect=9334', `--user-data-dir=${profile}`], { stdio: 'ignore' });
   app.closed = new Promise((resolve) => app.on('exit', resolve));
   const ui = await connect(9333, 'page');
   await until('window ready', () => ui(`document.querySelector('#folder')?.textContent`), 10);
@@ -72,31 +75,69 @@ async function quit() {
 async function main() {
   let ui = await launch();
   const jobs = () => ui(`[...document.querySelectorAll('#jobs li')].map((li) => ({ title: li.querySelector('.title').textContent, status: li.querySelector('.status').textContent, button: li.querySelector('button')?.textContent }))`);
+  const folder = () => ui(`document.querySelector('#folder').title`);
+  const click = (selector) => ui(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  const box = (selector) => ui(`{ const b = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); [b.x, b.y, b.width, b.height].map(Math.round) }`);
   const submit = (link, format) => ui(`document.querySelector('#url').value = ${JSON.stringify(link)}; document.querySelector('input[value=${format}]').click(); document.querySelector('.primary').click()`);
 
-  assert.equal(await ui(`document.querySelector('#folder').textContent`), path.join(os.homedir(), 'Music', 'Songlader'));
+  assert.equal(await folder(), path.join(os.homedir(), 'Music', 'Papa Fini'));
+  assert.equal(await ui(`document.querySelector('#folder').textContent`), 'Musik / Papa Fini');
   pass('first start suggests the music folder');
 
   const native = await connect(9334, 'node');
   await native(`{
-    const { dialog, shell } = process.mainModule.require('electron');
+    const { dialog, shell, clipboard, BrowserWindow } = process.mainModule.require('electron');
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [${JSON.stringify(target)}] });
     shell.showItemInFolder = (file) => { globalThis.shownFile = file; };
+    clipboard.readText = async () => ' ${FILM}\\n';
+    BrowserWindow.getAllWindows()[0].webContents.startDrag = (item) => { globalThis.dragged = item; };
   }`);
+  const shot = async (name) => {
+    if (!process.env.SCREENSHOTS) return;
+    // Draws a fresh picture even if other windows cover the app.
+    const { data } = await ui.send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(process.env.SCREENSHOTS, `${name}.png`), Buffer.from(data, 'base64'));
+  };
+
+  // Sizes from the design in Paper.
+  assert.equal(await ui(`document.fonts.ready.then(() => [...document.fonts].filter((font) => font.status === 'loaded').length >= 2)`), true);
+  assert.deepEqual(await box('aside').then((b) => b[2]), 112);
+  assert.deepEqual(await box('.logo'), [16, 24, 80, 66]);
+  assert.deepEqual(await box('nav [data-page=laden]'), [16, 122, 80, 72]);
+  assert.deepEqual(await box('nav [data-page=zuletzt]'), [16, 202, 80, 72]);
+  assert.deepEqual((await box('.field')).slice(2), [720, 56]);
+  assert.deepEqual((await box('.primary')).slice(2), [288, 56]);
+  await shot('1-start');
+  pass('fonts are loaded and sizes match the design');
+
+  await click('[data-page=zuletzt]');
+  assert.equal(await ui(`document.querySelector('.empty').checkVisibility() && !document.querySelector('.tip').checkVisibility() && !document.querySelector('#laden').checkVisibility()`), true);
+  await shot('2-zuletzt-leer');
+  await click('[data-page=hilfe]');
+  assert.equal(await ui(`document.querySelector('nav [aria-current]').dataset.page`), 'hilfe');
+  await shot('3-hilfe');
+  await click('[data-page=laden]');
+  pass('pages switch, "Zuletzt" starts empty');
+
+  await click('#paste');
+  await until('link pasted', async () => (await ui(`document.querySelector('#url').value`)) === FILM, 5);
+  pass('"Einfügen" fills in the copied link');
   await ui(`document.querySelector('#choose').click()`);
-  await until('new folder shown', async () => (await ui(`document.querySelector('#folder').textContent`)) === target, 5);
+  await until('new folder shown', async () => (await folder()) === target, 5);
   pass('folder can be changed');
 
   for (const link of ['', 'kein link', 'file:///etc/passwd']) {
     await submit(link, 'wav');
     await until('link error', async () => (await ui(`!document.querySelector('#url-error').hidden`)) && (await jobs()).length === 0, 5);
   }
+  await shot('4-ungueltig');
   pass('empty and invalid links are rejected');
 
   // Newest job is listed first.
   await submit(FILM, 'mp4');
   await until('progress', async () => /\d % geladen/.test((await jobs())[0].status));
-  await ui(`document.querySelector('#jobs button').click()`);
+  await shot('5-laedt');
+  await click('#jobs button');
   await until('cancelled', async () => (await jobs())[0].status === 'Abgebrochen', 5);
   await until('temp folder empty', () => fs.readdirSync(path.join(profile, 'temp')).length === 0, 10);
   assert.deepEqual(fs.readdirSync(target), []);
@@ -104,10 +145,12 @@ async function main() {
 
   for (const format of Object.keys(CODECS)) await submit(FILM, format);
   await submit('https://www.youtube.com/watch?v=aaaaaaaaaaa', 'mp3');
-  await until('all jobs ended', async () => (await jobs()).every((job) => /^(Fertig|Abgebrochen|Download fehl)/.test(job.status)), 90);
+  await until('all jobs ended', async () => (await jobs()).every((job) => /^(Fertig|Abgebrochen|Dieses Video)/.test(job.status)), 90);
   const list = await jobs();
-  assert.match(list[0].status, /^Download fehlgeschlagen\. .*unavailable/);
-  pass('unavailable video shows an error');
+  assert.equal(list[0].status, 'Dieses Video gibt es nicht mehr oder es ist privat.');
+  assert.equal(list[0].button, 'Nochmal versuchen');
+  await shot('6-fertig');
+  pass('unavailable video shows an error in German');
 
   for (const [i, format] of Object.keys(CODECS).reverse().entries()) {
     assert.equal(list[i + 1].status, `Fertig als ${format.toUpperCase()}`);
@@ -124,14 +167,35 @@ async function main() {
   assert.ok(fs.existsSync(shown));
   pass('"Im Ordner zeigen" points at the finished file');
 
+  await click('[data-page=zuletzt]');
+  const recent = await ui(`[...document.querySelectorAll('#recent li')].map((li) => [...li.children].map((cell) => cell.textContent))`);
+  assert.deepEqual(recent.map((row) => row[1]).sort(), ['M4A', 'MP3', 'MP4', 'WAV']);
+  for (const [title, , size] of recent) assert.ok(/Caminandes/.test(title) && /^[1-9]\d* MB$/.test(size), `${title}: ${size}`);
+  await shot('7-zuletzt');
+  await ui(`document.querySelector('#recent li').dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true }))`);
+  const dragged = await until('drag started', () => native('globalThis.dragged'), 5);
+  assert.ok(fs.existsSync(dragged.file));
+  assert.equal(await native(`process.mainModule.require('electron').nativeImage.createFromPath(globalThis.dragged.icon).isEmpty()`), false);
+  pass('"Zuletzt" lists all songs and hands the file to the drag');
+
+  await click('[data-page=laden]');
+  const before = (await jobs()).length;
+  await ui(`[...document.querySelectorAll('#jobs li')].find((li) => li.querySelector('.status').textContent === 'Abgebrochen').querySelector('button').click()`);
+  await until('focus on the new download', () => ui(`document.activeElement === document.querySelector('#jobs button') && document.activeElement.textContent === 'Abbrechen'`), 5);
+  await until('retry finished', async () => (await jobs())[0].status === 'Fertig als MP4', 90);
+  assert.equal((await jobs()).length, before);
+  assert.equal(fs.readdirSync(target).length, 5);
+  pass('"Nochmal versuchen" loads a cancelled song and keeps the focus');
+
   await quit();
   fs.writeFileSync(path.join(profile, 'bin', 'yt-dlp'), 'damaged');
   ui = await launch();
-  assert.equal(await ui(`document.querySelector('#folder').textContent`), target);
-  pass('chosen folder is remembered after a restart');
+  assert.equal(await folder(), target);
+  assert.equal(await ui(`document.querySelectorAll('#recent li').length`), 0);
+  pass('after a restart the folder is remembered and the list is empty');
 
   await submit(FILM, 'mp3');
-  await until('download after repair', async () => /^(Fertig|Download fehl)/.test((await jobs())[0].status));
+  await until('download after repair', async () => /^(Fertig|Das hat|Dieses)/.test((await jobs())[0].status));
   assert.equal((await jobs())[0].status, 'Fertig als MP3');
   pass('a damaged yt-dlp repairs itself');
 }

@@ -1,8 +1,9 @@
-const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, screen, shell } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { startDownload, stop } = require('./lib/download');
+const { folderLabel } = require('./lib/folder');
 const { FORMATS, parseUrl } = require('./lib/ytdlp');
 
 const isWin = process.platform === 'win32';
@@ -25,7 +26,7 @@ function loadFolder() {
   try {
     return JSON.parse(fs.readFileSync(settingsFile, 'utf8')).folder;
   } catch {
-    return path.join(app.getPath('music'), 'Songlader');
+    return path.join(app.getPath('music'), 'Papa Fini');
   }
 }
 
@@ -84,7 +85,9 @@ async function download(id, url, format) {
   running.delete(id);
 }
 
-ipcMain.handle('get-folder', () => folder);
+const folderInfo = () => ({ path: folder, label: folderLabel(folder, app.getPath('music')) });
+
+ipcMain.handle('get-folder', folderInfo);
 
 ipcMain.handle('choose-folder', async () => {
   const result = await dialog.showOpenDialog(window, { defaultPath: folder, properties: ['openDirectory', 'createDirectory'] });
@@ -92,7 +95,7 @@ ipcMain.handle('choose-folder', async () => {
     folder = result.filePaths[0];
     fs.writeFileSync(settingsFile, JSON.stringify({ folder }));
   }
-  return folder;
+  return folderInfo();
 });
 
 ipcMain.handle('start', (_event, { id, text, format }) => {
@@ -105,6 +108,13 @@ ipcMain.handle('start', (_event, { id, text, format }) => {
 ipcMain.handle('cancel', (_event, id) => running.get(id)?.cancel());
 
 ipcMain.handle('show-file', (_event, file) => shell.showItemInFolder(file));
+
+ipcMain.handle('paste', () => clipboard.readText());
+
+// Lets a finished song be dragged out of the window, for example into Ableton.
+ipcMain.on('drag-file', (event, file) => {
+  event.sender.startDrag({ file, icon: path.join(__dirname, 'ui', 'images', 'drag.png') });
+});
 
 // A second copy would clear the temp folder and update yt-dlp under the first one.
 if (!app.requestSingleInstanceLock()) app.exit();
@@ -124,12 +134,16 @@ app.whenReady().then(() => {
   } catch {
     // Still in use by a process that is shutting down. The next start removes it.
   }
+  // The design is light only, so the title bar must not turn dark.
+  nativeTheme.themeSource = 'light';
   window = new BrowserWindow({
-    width: 720,
-    height: 640,
-    minWidth: 480,
+    width: 960,
+    // Small Windows laptops have less than 720 pixels left above the taskbar.
+    height: Math.min(720, screen.getPrimaryDisplay().workAreaSize.height - 40),
+    useContentSize: true,
+    minWidth: 640,
     minHeight: 480,
-    backgroundColor: '#1f1f1f',
+    backgroundColor: '#F8F3EA',
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js') },
   });

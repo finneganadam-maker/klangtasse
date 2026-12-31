@@ -21,7 +21,7 @@ let server;
 let base;
 
 before(async () => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'songlader-test-'));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'papa-fini-test-'));
   const source = path.join(root, 'source.mp4');
   await run(tool('ffmpeg'), [
     '-v', 'error',
@@ -81,7 +81,8 @@ async function inspect(file) {
 }
 
 async function assertGood(result, codecs) {
-  assert.equal(result.last.type, 'done', result.last.message);
+  assert.equal(result.last.type, 'done', result.last.detail);
+  assert.equal(result.last.size, fs.statSync(result.file).size);
   const info = await inspect(result.file);
   assert.deepEqual(info.codecs, codecs);
   assert.ok(Math.abs(info.seconds - SECONDS) < 0.3, `duration ${info.seconds}`);
@@ -110,7 +111,8 @@ test('downloads', { concurrency: true }, async (t) => {
   cases.push(t.test('a missing file reports an error', async () => {
     const result = await download(`${base}/missing`, 'mp3', path.join(root, 'missing'));
     assert.equal(result.last.type, 'failed');
-    assert.match(result.last.message, /404/);
+    assert.match(result.last.message, /gibt es nicht mehr/);
+    assert.match(result.last.detail, /404/);
   }));
 
   cases.push(t.test('a later download keeps the earlier file of the same song', async () => {

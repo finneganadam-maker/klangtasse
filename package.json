@@ -1,10 +1,10 @@
 {
-  "name": "songlader",
-  "productName": "Songlader",
-  "version": "1.0.0",
+  "name": "papa-fini",
+  "productName": "Papa Fini",
+  "version": "1.1.0",
   "private": true,
   "description": "Private desktop app that saves audio or video from a link for use in Ableton Live",
-  "author": "Songlader",
+  "author": "Papa Fini",
   "main": "main.js",
   "scripts": {
     "tools": "bash scripts/fetch-tools.sh",
@@ -15,7 +15,7 @@
     "build:win": "electron-builder --win --x64"
   },
   "build": {
-    "appId": "local.songlader",
+    "appId": "local.papafini",
     "directories": {
       "output": "dist"
     },
@@ -38,18 +38,20 @@
     ],
     "mac": {
       "target": "dir",
+      "icon": "build/icon-mac.png",
       "identity": "-",
       "hardenedRuntime": false,
       "category": "public.app-category.music"
     },
     "win": {
+      "icon": "build/icon-win.png",
       "target": [
         "nsis",
         "zip"
       ]
     },
     "nsis": {
-      "artifactName": "Songlader-Setup.${ext}"
+      "artifactName": "Papa-Fini-Setup.${ext}"
     }
   },
   "devDependencies": {
