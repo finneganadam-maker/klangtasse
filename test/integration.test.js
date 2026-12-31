@@ -21,7 +21,7 @@ let server;
 let base;
 
 before(async () => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'papa-fini-test-'));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'klangtasse-test-'));
   const source = path.join(root, 'source.mp4');
   await run(tool('ffmpeg'), [
     '-v', 'error',

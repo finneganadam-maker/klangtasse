@@ -3,21 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
-  <title>Papa Fini</title>
+  <title>Klangtasse</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <aside>
-    <img class="logo" src="images/logo.svg" alt="Papa Fini">
+    <img class="logo" src="images/logo.svg" alt="Klangtasse">
     <nav>
-      <button type="button" data-page="laden" aria-current="page"><svg><use href="#pfeil"/></svg>Laden</button>
+      <button type="button" data-page="laden"><svg><use href="#pfeil"/></svg>Laden</button>
       <button type="button" data-page="zuletzt"><svg><use href="#uhr"/></svg>Zuletzt</button>
+      <button type="button" data-page="profil"><span class="initial" id="initial"></span><span class="name" id="name"></span></button>
       <button type="button" data-page="hilfe"><svg><use href="#frage"/></svg>Hilfe</button>
     </nav>
   </aside>
 
   <main>
-    <section id="laden">
+    <section id="laden" hidden>
       <header>
         <img src="images/tasse.svg" alt="">
         <h1>Welchen Song holen wir?</h1>
@@ -45,11 +46,36 @@
     <section id="zuletzt" hidden>
       <header>
         <h1>Zuletzt geladen</h1>
-        <p>Die Liste verschwindet, wenn du die App schließt. Deine Dateien bleiben im Ordner.</p>
+        <p>Hier siehst du, was du wann geladen hast.</p>
       </header>
-      <ul id="recent"></ul>
-      <p class="tip">Zieh einen Song aus der Liste direkt in Ableton.</p>
+      <div id="recent"></div>
+      <div class="below">
+        <p>Zieh einen Song aus der Liste direkt in Ableton.</p>
+        <button type="button" class="link" id="clear">Verlauf leeren</button>
+      </div>
       <p class="empty">Hier ist noch nichts. Lade deinen ersten Song.</p>
+    </section>
+
+    <section id="profil" hidden>
+      <header>
+        <img src="images/tasse.svg" alt="">
+        <h1>Wer bist du?</h1>
+      </header>
+      <ul id="profiles"></ul>
+      <div class="forms">
+        <form id="access-form" hidden>
+          <div class="field"><input id="access-code" type="password" placeholder="Zugangscode" aria-label="Zugangscode" autocomplete="off" spellcheck="false"><button type="submit">Los geht's</button></div>
+          <p>Den Code bekommst du von der Person, die dir die App gegeben hat.</p>
+        </form>
+        <form id="unlock-form" hidden>
+          <div class="field"><input id="unlock-password" type="password" placeholder="Passwort" aria-label="Passwort" autocomplete="off" spellcheck="false"><button type="submit">Los geht's</button></div>
+        </form>
+        <form id="profile-form" hidden>
+          <div class="field"><input id="profile-name" type="text" maxlength="20" placeholder="Dein Name" aria-label="Dein Name" autocomplete="off" spellcheck="false"></div>
+          <div class="field"><input id="profile-password" type="password" placeholder="Neues Passwort, mindestens 4 Zeichen" aria-label="Neues Passwort, mindestens 4 Zeichen" autocomplete="off" spellcheck="false"><button type="submit">Los geht's</button></div>
+        </form>
+        <p id="profile-error" class="error" role="alert" hidden></p>
+      </div>
     </section>
 
     <section id="hilfe" hidden>
@@ -64,6 +90,7 @@
         <p>Schließ die App und öffne sie neu. Sie holt sich dabei das neueste Update.</p>
         <p>Prüfe, ob sich das Video im Browser abspielen lässt. Private Videos gehen nicht.</p>
         <p>Bei einer Playlist wird nur der erste Titel geladen.</p>
+        <p>Passwort vergessen? Leg ein neues Profil an. Deine Songs bleiben im Ordner.</p>
         <p class="legal">Lade nur Musik, die du nutzen darfst. Bei YouTube kann der Download auch privat gegen das Urheberrecht verstoßen.</p>
       </div>
     </section>
@@ -77,7 +104,14 @@
     </li>
   </template>
   <template id="recent-row">
-    <li><span class="title"></span><span class="format"></span><span class="size">Lädt</span><button type="button" class="link" disabled>Im Ordner zeigen</button></li>
+    <li><time></time><span class="title"></span><span class="format"></span><span class="size">Lädt</span><button type="button" class="link" disabled>Im Ordner zeigen</button></li>
+  </template>
+
+  <template id="day">
+    <div><h2></h2><ul></ul></div>
+  </template>
+  <template id="profile">
+    <li><button type="button"><span class="initial"></span><span class="name"></span></button></li>
   </template>
 
   <svg class="symbols" aria-hidden="true">

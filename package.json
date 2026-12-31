@@ -1,27 +1,29 @@
 {
-  "name": "papa-fini",
-  "productName": "Papa Fini",
-  "version": "1.1.0",
+  "name": "klangtasse",
+  "productName": "Klangtasse",
+  "version": "1.3.0",
   "private": true,
   "description": "Private desktop app that saves audio or video from a link for use in Ableton Live",
-  "author": "Papa Fini",
+  "author": "Klangtasse",
   "main": "main.js",
   "scripts": {
     "tools": "bash scripts/fetch-tools.sh",
     "start": "electron .",
+    "set-code": "node scripts/set-code.js",
     "test": "node --test test/*.test.js",
     "test:e2e": "node test/e2e.js",
     "build:mac": "electron-builder --mac --arm64",
     "build:win": "electron-builder --win --x64"
   },
   "build": {
-    "appId": "local.papafini",
+    "appId": "local.klangtasse",
     "directories": {
       "output": "dist"
     },
     "files": [
       "main.js",
       "preload.js",
+      "access.json",
       "lib/**",
       "ui/**"
     ],
@@ -51,7 +53,7 @@
       ]
     },
     "nsis": {
-      "artifactName": "Papa-Fini-Setup.${ext}"
+      "artifactName": "Klangtasse-Setup.${ext}"
     }
   },
   "devDependencies": {

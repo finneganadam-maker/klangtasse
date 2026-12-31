@@ -3,7 +3,7 @@ const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { startDownload, stop } = require('./lib/download');
-const { folderLabel } = require('./lib/folder');
+const { createStore } = require('./lib/store');
 const { FORMATS, parseUrl } = require('./lib/ytdlp');
 
 const isWin = process.platform === 'win32';
@@ -15,20 +15,20 @@ const bundledBin = app.isPackaged
 const userData = app.getPath('userData');
 const ytdlp = path.join(userData, 'bin', exe('yt-dlp'));
 const tempRoot = path.join(userData, 'temp');
-const settingsFile = path.join(userData, 'settings.json');
+
+// Made by `npm run set-code` and not part of the public code.
+function loadCode() {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(__dirname, 'access.json'), 'utf8'));
+  } catch {
+    return undefined;
+  }
+}
 
 const running = new Map();
 let window;
-let folder;
+let store;
 let toolsReady;
-
-function loadFolder() {
-  try {
-    return JSON.parse(fs.readFileSync(settingsFile, 'utf8')).folder;
-  } catch {
-    return path.join(app.getPath('music'), 'Papa Fini');
-  }
-}
 
 function runYtdlp(args) {
   return new Promise((resolve) => {
@@ -66,7 +66,20 @@ async function prepareYtdlp() {
 }
 
 async function download(id, url, format) {
+  // Someone else may use the app by the time the download is finished.
+  const { id: profile, folder } = store.active();
+  const date = Date.now();
+  let title = url;
   const send = (event) => {
+    if (event.type === 'title') title = event.title;
+    if (event.type === 'done') {
+      try {
+        store.record(profile, { id, title, format, url, date, file: event.file, size: event.size });
+      } catch (error) {
+        // The song is there, only the note about it is missing.
+        console.error(error);
+      }
+    }
     if (!window.isDestroyed()) window.webContents.send('download-event', { id, ...event });
   };
   const job = { cancel: () => running.delete(id) };
@@ -85,22 +98,37 @@ async function download(id, url, format) {
   running.delete(id);
 }
 
-const folderInfo = () => ({ path: folder, label: folderLabel(folder, app.getPath('music')) });
+ipcMain.handle('get-state', () => store.state());
 
-ipcMain.handle('get-folder', folderInfo);
+// Each answers with the new state, plus the reason if it did not work.
+function answer(action) {
+  let error;
+  try {
+    error = action();
+  } catch (problem) {
+    console.error(problem);
+    error = 'Das ließ sich nicht speichern. Versuche es nochmal.';
+  }
+  return { error, ...store.state() };
+}
+
+ipcMain.handle('enter-code', (_event, code) => answer(() => store.enterCode(code)));
+ipcMain.handle('unlock-profile', (_event, id, password) => answer(() => store.unlock(id, password)));
+ipcMain.handle('create-profile', (_event, name, password) => answer(() => store.create(name, password)));
+
+ipcMain.handle('history', (_event, id) => store.history(id));
+
+ipcMain.handle('clear-history', (_event, id) => store.clear(id));
 
 ipcMain.handle('choose-folder', async () => {
-  const result = await dialog.showOpenDialog(window, { defaultPath: folder, properties: ['openDirectory', 'createDirectory'] });
-  if (!result.canceled) {
-    folder = result.filePaths[0];
-    fs.writeFileSync(settingsFile, JSON.stringify({ folder }));
-  }
-  return folderInfo();
+  const result = await dialog.showOpenDialog(window, { defaultPath: store.active().folder, properties: ['openDirectory', 'createDirectory'] });
+  if (!result.canceled) store.setFolder(result.filePaths[0]);
+  return store.state();
 });
 
 ipcMain.handle('start', (_event, { id, text, format }) => {
   const url = parseUrl(text);
-  if (!url || !Object.hasOwn(FORMATS, format)) return false;
+  if (!url || !Object.hasOwn(FORMATS, format) || !store.active()) return false;
   download(id, url, format);
   return true;
 });
@@ -124,7 +152,12 @@ app.on('second-instance', () => {
 });
 
 app.whenReady().then(() => {
-  folder = loadFolder();
+  try {
+    store = createStore({ dir: userData, music: app.getPath('music'), code: loadCode() });
+  } catch (error) {
+    dialog.showErrorBox('Klangtasse kann deine Profile nicht lesen', `Starte den Computer neu und versuche es nochmal. (${error.message})`);
+    return app.exit(1);
+  }
   toolsReady = prepareYtdlp();
   // download() reports the problem; without a download nobody needs to hear it.
   toolsReady.catch(() => {});

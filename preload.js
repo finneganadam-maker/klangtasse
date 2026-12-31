@@ -1,7 +1,12 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-contextBridge.exposeInMainWorld('papafini', {
-  getFolder: () => ipcRenderer.invoke('get-folder'),
+contextBridge.exposeInMainWorld('klangtasse', {
+  getState: () => ipcRenderer.invoke('get-state'),
+  enterCode: (code) => ipcRenderer.invoke('enter-code', code),
+  unlockProfile: (id, password) => ipcRenderer.invoke('unlock-profile', id, password),
+  createProfile: (name, password) => ipcRenderer.invoke('create-profile', name, password),
+  history: (id) => ipcRenderer.invoke('history', id),
+  clearHistory: (id) => ipcRenderer.invoke('clear-history', id),
   chooseFolder: () => ipcRenderer.invoke('choose-folder'),
   start: (job) => ipcRenderer.invoke('start', job),
   cancel: (id) => ipcRenderer.invoke('cancel', id),
