@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>Songlader</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <form id="form">
+      <label for="url">Link zum Song oder Video</label>
+      <input id="url" type="text" placeholder="https://" autocomplete="off" spellcheck="false" autofocus aria-describedby="url-hint">
+      <p id="url-hint">Ein Link, ein Song. Bei einer Playlist wird nur der erste Titel geladen.</p>
+      <p id="url-error" role="alert" hidden>Das ist kein gültiger Link. Kopiere die ganze Adresse, sie beginnt mit https://</p>
+
+      <fieldset>
+        <legend>Format</legend>
+        <div class="formats">
+          <label><input type="radio" name="format" value="wav" checked><span><b>WAV</b>Für Ableton</span></label>
+          <label><input type="radio" name="format" value="mp3"><span><b>MP3</b>Kleine Datei</span></label>
+          <label><input type="radio" name="format" value="m4a"><span><b>M4A</b>Kompakt, für Apple</span></label>
+          <label><input type="radio" name="format" value="mp4"><span><b>MP4</b>Mit Video</span></label>
+        </div>
+      </fieldset>
+
+      <div class="folder">
+        <span>Speichern in <output id="folder"></output></span>
+        <button type="button" id="choose">Ordner ändern</button>
+      </div>
+
+      <button class="primary" type="submit">Herunterladen</button>
+    </form>
+
+    <ul id="jobs" aria-live="polite"></ul>
+  </main>
+  <footer>Lade nur Musik, die du nutzen darfst. Bei YouTube kann der Download auch privat gegen das Urheberrecht verstoßen.</footer>
+
+  <template id="job">
+    <li>
+      <div class="row">
+        <span class="title"></span>
+        <button type="button"></button>
+      </div>
+      <progress max="100"></progress>
+      <span class="status"></span>
+    </li>
+  </template>
+  <script src="renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+{
+  "name": "songlader",
+  "productName": "Songlader",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private desktop app that saves audio or video from a link for use in Ableton Live",
+  "author": "Songlader",
+  "main": "main.js",
+  "scripts": {
+    "tools": "bash scripts/fetch-tools.sh",
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "test:e2e": "node test/e2e.js",
+    "build:mac": "electron-builder --mac --arm64",
+    "build:win": "electron-builder --win --x64"
+  },
+  "build": {
+    "appId": "local.songlader",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "ui/**"
+    ],
+    "extraResources": [
+      {
+        "from": "vendor/${os}",
+        "to": "bin"
+      }
+    ],
+    "electronLanguages": [
+      "de",
+      "en",
+      "en-US"
+    ],
+    "mac": {
+      "target": "dir",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "category": "public.app-category.music"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "zip"
+      ]
+    },
+    "nsis": {
+      "artifactName": "Songlader-Setup.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  }
+}
